@@ -64,9 +64,22 @@ jobs:
         if: ${{ matrix.buildplat[1] == 'win' && matrix.buildplat[2] == 'AMD64' }}
 
 
-      # Follows scipy's April 2026 setup (scipy/scipy#24981)
-      # - use the LLVM/flang on the windows-11-arm runner image
       # - use pkgconf comes from PyPI
+      # -  install the official LLVM release with flang
+      - name: win_arm64 - install LLVM with flang
+        if: matrix.buildplat[1] == 'win' && matrix.buildplat[2] == 'ARM64'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-woa64.exe -UseBasicParsing -OutFile LLVM-woa64.exe
+          $expectedHash = "76f44ef1ba6eeb5a65904e9500f042f588fade49952778ce48f0374daa934396"
+          $fileHash = (Get-FileHash -Path "LLVM-woa64.exe" -Algorithm SHA256).Hash
+          if ($fileHash -ne $expectedHash) {
+              Write-Error "Checksum verification failed. The downloaded file may be corrupted or tampered with."
+              exit 1
+          }
+          Start-Process -FilePath ".\LLVM-woa64.exe" -ArgumentList "/S" -Wait
+          & "C:\Program Files\LLVM\bin\flang.exe" --version
+
       - name: win_arm64 - set environment variables
         if: matrix.buildplat[1] == 'win' && matrix.buildplat[2] == 'ARM64'
         run: |
