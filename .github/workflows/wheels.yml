@@ -17,8 +17,7 @@ jobs:
     name: ${{ matrix.python[0] }}-${{ matrix.buildplat[1] }} ${{ matrix.buildplat[2] }}
     runs-on: ${{ matrix.buildplat[0] }}
     strategy:
-      #DEBUGGING: turning off the fail-fast can be helpful
-      # fail-fast: false  # This ensures all matrix jobs run to completion
+      fail-fast: false
       matrix:
         buildplat:
         # Not supported for now
@@ -62,20 +61,20 @@ jobs:
           # mingw-w64
           choco install rtools -y --no-progress --force --version=4.0.0.20220206
           echo "c:\rtools40\ucrt64\bin;" >> $env:GITHUB_PATH
-        if: ${{ runner.os == 'Windows' }}
+        if: ${{ matrix.buildplat[1] == 'win' && matrix.buildplat[2] == 'AMD64' }}
 
 
-      - name: Set environment variables for ARM64
+      # Follows scipy's April 2026 setup (scipy/scipy#24981)
+      # - use the LLVM/flang on the windows-11-arm runner image
+      # - use pkgconf comes from PyPI
+      - name: win_arm64 - set environment variables
         if: matrix.buildplat[1] == 'win' && matrix.buildplat[2] == 'ARM64'
         run: |
+            echo "C:\Program Files\LLVM\bin" >> $env:GITHUB_PATH
             echo "CC=clang-cl" >> $env:GITHUB_ENV
             echo "CXX=clang-cl" >> $env:GITHUB_ENV
             echo "FC=flang" >> $env:GITHUB_ENV
             echo "TARGET_ARCH=${{ matrix.buildplat[2] }}" >> $env:GITHUB_ENV
-   
-      - name: Set up Flang and pkgconf for ARM64
-        if: matrix.buildplat[1] == 'win' && matrix.buildplat[2] == 'ARM64'
-        uses: ./.github/windows_arm64_steps
 
 
       - name: Setup macOS
